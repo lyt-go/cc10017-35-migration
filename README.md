@@ -69,6 +69,28 @@ npm run dev
 | 仪器标定 | `equipment_calib` | 标定记录 | 仪器名称、仪器编号、标定日期 |
 | 数据归档 | `data_archive` | 归档档案 | 归档对象、归档类型、数据量 |
 
+## 坐标参考迁移与剖面交审
+
+测绘测点行上的 `坐标X(m)` / `坐标Y(m)` 始终是旧坐标读取入口，迁移不会覆盖。
+迁移结果单独记在坐标账本里，每条记录带参考版本、转换凭据和派生来源。
+
+- `GET  /api/coordinate-reference/references`：参考版本、转换凭据、迁移批次。
+- `POST /api/coordinate-reference/migrate`：按凭据迁移裸坐标，可指定测点或项目。
+  同一测点在目标参考下已有记录时跳过，中断重试不会二次套用变换。
+- `POST /api/coordinate-reference/points/{测点}/corrections`：登记现场更正。
+  `source_reference` 为空或不明时只保留原数值并记 `待核`，不生成新版本。
+- `GET  /api/coordinate-reference/points/{测点}/history`：旧值、生效值、待核更正和
+  历次迁移批次的回读。
+- `POST /api/coordinate-reference/profiles/{剖面}/submit-review`：必须传
+  `credential_id`，同时核对两端参考版本与凭据，返回是否可交审的回执。
+- `GET  /api/coordinate-reference/profiles/{剖面}/receipt`：读取最近一次交审回执。
+- `POST /api/coordinate-reference/profiles/{剖面}/handover`：有疑义时连同旧记录
+  返测绘复核。
+
+初始数据里 `CP-A1` 是上一轮迁移中断前已转换的已校核旧点，`CP-A1`/`CP-A2`
+的默认转换规则是 X+100、Y-50（凭据 `CRED-LOCAL-V1-001`）。剖面交审要求两个
+端点落在同一显式参考版本上，不接受一个旧参考值直接配一个新参考值。
+
 ## 约定
 
 - 全部模块共享前端工作台和一套资源路由。各模块的业务规则位于 `backend/app/services/`。

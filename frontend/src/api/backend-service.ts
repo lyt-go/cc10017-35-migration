@@ -29,11 +29,54 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  credentialId?: string,
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, credential_id: credentialId }),
   })
+  return await response.json()
+}
+
+export type CoordinateReceipt = {
+  receipt_id: number
+  profile_id: number
+  credential_id: string | null
+  reference: string | null
+  same_reference: boolean
+  can_submit: boolean
+  blocking_reasons: string[]
+  pending_corrections: Record<string, unknown>[]
+  endpoint_trace: Record<string, unknown>[]
+}
+
+export async function submitProfileReview(
+  profileRef: string,
+  credentialId: string,
+): Promise<{ ok: boolean; message: string; receipt: CoordinateReceipt }> {
+  const response = await request(
+    `/api/coordinate-reference/profiles/${encodeURIComponent(profileRef)}/submit-review`,
+    { method: 'POST', body: JSON.stringify({ credential_id: credentialId }) },
+  )
+  const payload = await response.json()
+  if (!response.ok) throw new Error(payload.detail ?? '剖面交审失败')
+  return payload
+}
+
+export async function loadCoordinateReferences(): Promise<{
+  default_credential: string
+  credentials: { 凭据编号: string; 目标参考: string }[]
+}> {
+  const response = await request('/api/coordinate-reference/references')
+  if (!response.ok) throw new Error('坐标参考读取失败')
+  return await response.json()
+}
+
+export async function loadPointHistory(code: string): Promise<Record<string, any>> {
+  const response = await request(
+    `/api/coordinate-reference/points/${encodeURIComponent(code)}/history`,
+  )
+  if (!response.ok) throw new Error('测点历史读取失败')
   return await response.json()
 }
 

@@ -100,6 +100,7 @@ import {
   createEntry,
   downloadEntries,
   listEntries,
+  loadCoordinateReferences,
   moduleMeta,
   runAction as applyAction,
 } from '@/api/backend-service'
@@ -115,6 +116,7 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const defaultCredential = ref('')
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -168,12 +170,23 @@ async function submitCreate() {
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    // 剖面交审必须带坐标转换凭据，由后端核对两端参考版本。
+    const credentialId = meta.key === 'profile_section' && action === '提交剖面'
+      ? await loadDefaultCredential()
+      : undefined
+    const result = await applyAction(meta.key, Number(row.id), action, credentialId)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }
+}
+
+async function loadDefaultCredential(): Promise<string> {
+  if (!defaultCredential.value) {
+    defaultCredential.value = (await loadCoordinateReferences()).default_credential
+  }
+  return defaultCredential.value
 }
 
 async function reload() {

@@ -386,9 +386,10 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
     ],
     "profile_section": [
         {
-            "id": 1, "status": "已审核", "pending": False, "abnormal": False,
+            "id": 1, "status": "编绘中", "pending": True, "abnormal": False,
             "剖面编号": "PM-A-N", "所属项目": PROJ_A,
             "剖面起点": f"{BORE_A1}", "剖面终点": f"{BORE_A2}",
+            "起点测点": "CP-A1", "终点测点": "CP-A2",
             "水平比例尺": "1:500", "垂直比例尺": "1:200",
             "编绘人": "张工", "备注说明": "南北向剖面，揭示地层横向变化"
         },
